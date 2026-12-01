@@ -101,6 +101,19 @@ final class GenesisIcons {
 		goArrow(g);
 	});
 
+	/** A tilemap with a downward arrow into a tray: save the image. */
+	static final Icon SAVE = painted(g -> {
+		tilemap(g, 0, 0, 3);
+		g.setColor(new Color(0x2050E0));
+		g.setStroke(new BasicStroke(2f));
+		g.drawLine(12, 1, 12, 9);
+		g.fillPolygon(new Polygon(new int[] { 8, 16, 12 }, new int[] { 8, 8, 12 }, 3));
+		g.setColor(Color.DARK_GRAY);
+		g.drawLine(1, 12, 1, 15);
+		g.drawLine(1, 15, 15, 15);
+		g.drawLine(15, 12, 15, 15);
+	});
+
 	/** A tile dropping onto a tilemap. */
 	static final Icon APPLY = painted(g -> {
 		tilemap(g, 4, 6, 4);

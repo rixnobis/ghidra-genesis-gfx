@@ -32,7 +32,13 @@ grep -q 'RESULT PASS' "$W/run3.log"
 	-postScript GenesisLayoutTest.java "$W/layout" > "$W/expr.log" 2>&1
 grep -E 'PASS |FAIL |RESULT' "$W/expr.log" | sed 's/.*> //; s/ (GhidraScript).*//'
 [ "$(grep -c 'RESULT PASS' "$W/expr.log")" = 3 ]
-python3 src/test/headless/oracle.py "$W/rom.bin" "$W/out1"
+"$H" "$W/proj" t -process rom.bin -noanalysis -readOnly -scriptPath "$PWD/src/test/headless" \
+	-postScript GenesisPngTest.java "$W/out1" > "$W/png.log" 2>&1
+grep -E 'PASS |FAIL |RESULT' "$W/png.log" | sed 's/.*> //; s/ (GhidraScript).*//'
+grep -q 'RESULT PASS' "$W/png.log"
+python3 src/test/headless/oracle.py "$W/rom.bin" "$W/out1" > "$W/oracle1.log" || { cat "$W/oracle1.log"; exit 1; }
+cat "$W/oracle1.log"
+[ "$(grep -c '^PASS saved_' "$W/oracle1.log")" = 2 ]
 python3 src/test/headless/oracle.py "$W/rom.bin" "$W/out2"
 
 sizes=$(python3 -P src/test/headless/make_rom.py --packed "$NEMESIS_ENCODER" "$ENIGMA_ENCODER" "$W/packed.bin")

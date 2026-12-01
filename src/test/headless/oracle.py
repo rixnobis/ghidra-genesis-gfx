@@ -4,6 +4,7 @@ compares them pixel by pixel with the PNGs the extension exported.
 
 usage: oracle.py rom.bin outdir
 """
+import os
 import struct
 import sys
 
@@ -39,6 +40,9 @@ def main(rom_path, outdir):
         bad = sum(1 for p, q in zip(got.get_flattened_data(), expect.get_flattened_data()) if p != q)
         print(f"{'PASS' if bad == 0 else 'FAIL'} {name}: {bad} of {expect.size[0] * expect.size[1]} pixels differ")
         failures += bad != 0
+        # The preview's own "Save as PNG", where a test wrote one next to the export.
+        if not name.startswith("saved_") and os.path.exists(f"{outdir}/saved_{name}"):
+            compare(f"saved_{name}", expect)
 
     for li in range(4):
         img = Image.new("RGB", (64, 8))

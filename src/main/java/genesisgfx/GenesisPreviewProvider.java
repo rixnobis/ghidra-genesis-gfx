@@ -2,6 +2,8 @@ package genesisgfx;
 
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,17 +15,21 @@ import docking.ActionContext;
 import docking.action.DockingAction;
 import docking.action.KeyBindingData;
 import docking.action.ToolBarData;
+import docking.widgets.OptionDialog;
+import docking.widgets.filechooser.GhidraFileChooser;
 import docking.widgets.dialogs.InputWithChoicesDialog;
 import genesisgfx.GenesisGfxCatalog.Item;
 import genesisgfx.GenesisGfxCatalog.PaletteLine;
 
 import ghidra.framework.model.DomainObjectChangedEvent;
 import ghidra.framework.model.DomainObjectListener;
+import ghidra.framework.preferences.Preferences;
 import ghidra.framework.plugintool.ComponentProviderAdapter;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Program;
 import ghidra.program.util.ProgramLocation;
 import ghidra.util.Msg;
+import ghidra.util.filechooser.ExtensionFileFilter;
 import ghidra.util.task.SwingUpdateManager;
 
 /** Dockable window hosting the preview panel for the active program. */
@@ -40,6 +46,7 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 		setWindowMenuGroup("Genesis");
 		setDefaultWindowPosition(docking.WindowPosition.RIGHT);
 		panel.setNavigator(plugin::navigate);
+		panel.setSaver(this::savePng);
 		panel.setTilemapSink(new GenesisPreviewPanel.TilemapSink() {
 			@Override
 			public void width(Address tilemap, int cells) {
@@ -84,6 +91,50 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 			this::applyFromListing);
 		apply.setKeyBindingData(new KeyBindingData(APPLY_KEY));
 		addLocalAction(apply);
+		addLocalAction(action("Genesis Save Preview As PNG", "Save as PNG: the image shown here, at 1:1",
+			GenesisIcons.SAVE, "GenesisC", "1", this::savePng));
+	}
+
+	private static final String PNG_DIR = "GenesisGfx.PngDirectory";
+
+	/** Saves the shown image (tilemap or tile sheet) to a PNG the user picks, named after its address. */
+	private void savePng() {
+		String name = panel.pngName();
+		if (name == null) {
+			say("Save as PNG: nothing shown");
+			return;
+		}
+		GhidraFileChooser chooser = new GhidraFileChooser(panel);
+		chooser.setTitle("Save as PNG");
+		chooser.setApproveButtonText("Save");
+		chooser.setFileFilter(new ExtensionFileFilter("png", "PNG images"));
+		String dir = Preferences.getProperty(PNG_DIR, System.getProperty("user.home"));
+		chooser.setCurrentDirectory(new File(dir));
+		chooser.setSelectedFile(new File(dir, name));
+		File f = chooser.getSelectedFile();
+		chooser.dispose();
+		if (f == null) {
+			return;
+		}
+		if (!f.getName().toLowerCase().endsWith(".png")) {
+			f = new File(f.getPath() + ".png");
+		}
+		if (f.exists() && OptionDialog.showYesNoDialog(panel, "Save as PNG",
+			"Replace " + f.getName() + "?") != OptionDialog.YES_OPTION) {
+			return;
+		}
+		try {
+			panel.savePng(f);
+		}
+		catch (IOException e) {
+			Msg.showError(this, panel, "Save as PNG", "Could not write " + f, e);
+			return;
+		}
+		if (f.getParentFile() != null) {
+			Preferences.setProperty(PNG_DIR, f.getParentFile().getPath());
+			Preferences.store();
+		}
+		say("Saved " + f);
 	}
 
 	private DockingAction action(String name, String description, Icon icon, String group, String subGroup,

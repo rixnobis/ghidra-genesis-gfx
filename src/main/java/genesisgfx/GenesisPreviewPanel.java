@@ -10,6 +10,8 @@ import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -22,11 +24,15 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.ToolTipManager;
+
+import javax.imageio.ImageIO;
 
 import genesisgfx.GenesisGfx.PriorityFilter;
 import genesisgfx.GenesisGfxCatalog.Item;
@@ -44,6 +50,7 @@ public class GenesisPreviewPanel extends JPanel {
 	private GenesisGfxCatalog catalog = GenesisGfxCatalog.empty();
 	private boolean updating;
 	private Consumer<Address> navigator;
+	private Runnable saver;
 
 	private final JComboBox<String> mode = new JComboBox<>(new String[] { MODE_TILES, MODE_TILEMAP });
 	private final JSpinner zoom = new JSpinner(new SpinnerNumberModel(3, 1, 16, 1));
@@ -206,6 +213,16 @@ public class GenesisPreviewPanel extends JPanel {
 					}
 				}
 			}
+
+			@Override
+			public void mousePressed(MouseEvent e) {
+				popup(e);
+			}
+
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				popup(e);
+			}
 		});
 	}
 
@@ -221,6 +238,52 @@ public class GenesisPreviewPanel extends JPanel {
 		void tiles(Address tilemap, Address tileSet);
 
 		void palette(Address tilemap, Address palette);
+	}
+
+	/** Called by the canvas' "Save as PNG..." popup item; no popup without one. */
+	public void setSaver(Runnable saver) {
+		this.saver = saver;
+	}
+
+	private void popup(MouseEvent e) {
+		if (!e.isPopupTrigger() || saver == null || canvas.image == null) {
+			return;
+		}
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem save = new JMenuItem("Save as PNG...");
+		save.addActionListener(a -> saver.run());
+		menu.add(save);
+		menu.show(canvas, e.getX(), e.getY());
+	}
+
+	/** What the preview shows: the tile set in Tiles mode, the tilemap in Tilemap mode. Null when none. */
+	public Item shownItem() {
+		return (Item) (MODE_TILES.equals(mode.getSelectedItem()) ? tileSet : tilemap).getSelectedItem();
+	}
+
+	/** File name for the shown image: "tiles_" or "tilemap_", the item's address, ".png". Null when none. */
+	public String pngName() {
+		Item i = shownItem();
+		if (i == null || canvas.image == null) {
+			return null;
+		}
+		String kind = MODE_TILES.equals(mode.getSelectedItem()) ? "tiles_" : "tilemap_";
+		return kind + i.address.toString(false).replace(':', '_') + ".png";
+	}
+
+	/**
+	 * Writes the shown image as a PNG at 1:1 scale: the palette lines, width, flips, priority filter and
+	 * transparency as displayed; zoom and grid are not part of it. False when nothing is shown.
+	 */
+	public boolean savePng(File f) throws IOException {
+		BufferedImage img = canvas.image;
+		if (img == null) {
+			return false;
+		}
+		if (!ImageIO.write(img, "png", f)) {
+			throw new IOException("no PNG writer");
+		}
+		return true;
 	}
 
 	public void setTilemapSink(TilemapSink sink) {
@@ -483,6 +546,15 @@ public class GenesisPreviewPanel extends JPanel {
 
 	public void setGrid(boolean on) {
 		grid.setSelected(on);
+	}
+
+	public void setTransparent(boolean on) {
+		transparent.setSelected(on);
+		refresh();
+	}
+
+	public void setPriorityFilter(PriorityFilter f) {
+		priority.setSelectedItem(f);
 	}
 
 	public void setMapWidth(int w) {

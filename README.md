@@ -23,6 +23,9 @@ selected tilemap and to the tile set and palette it is drawn with (the stored on
 selection). **Apply to tilemap** (Ctrl+Shift+A while the window has focus) makes the tile set or palette at
 the Listing cursor the current tilemap's; for a palette it asks which CRAM line (or all four lines) it
 goes to. It is one undoable change.
+**Save as PNG** (also on the image's right-click menu) writes what is shown, tilemap or tile sheet, at 1:1:
+palette lines, width, flips, priority filter and transparency as displayed. The file name defaults to
+`tilemap_<address>.png` or `tiles_<address>.png`.
 
 ![preview](docs/screenshot.png)
 
