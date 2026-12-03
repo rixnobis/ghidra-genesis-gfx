@@ -24,7 +24,8 @@ selection). **Apply to tilemap** (Ctrl+Shift+A while the window has focus) makes
 the Listing cursor the current tilemap's; for a palette it asks which CRAM line (or all four lines) it
 goes to. It is one undoable change.
 **Save as PNG** (also on the image's right-click menu) writes what is shown, tilemap or tile sheet, at 1:1:
-palette lines, width, flips, priority filter and transparency as displayed. The file name defaults to
+palette lines, width, flips and priority filter as displayed. Pixels the preview draws as a checker (index 0
+with "Index 0 transparent" on, cells hidden by the priority filter) are transparent in the PNG. The file name defaults to
 `tilemap_<address>.png` or `tiles_<address>.png`.
 
 ![preview](docs/screenshot.png)
