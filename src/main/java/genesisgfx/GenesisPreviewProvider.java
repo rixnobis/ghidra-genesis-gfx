@@ -300,6 +300,11 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 	@Override
 	public void componentShown() {
 		rescanNow();
+		// Cursor moves while the window was hidden were not followed: catch up with the Listing.
+		Address a = plugin.listingAddress();
+		if (a != null) {
+			panel.follow(a);
+		}
 	}
 
 	private void rescanNow() {
