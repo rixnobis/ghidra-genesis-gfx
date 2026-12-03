@@ -117,26 +117,40 @@ public final class GenesisGfx {
 		return (((x >> 2) ^ (y >> 2)) & 1) == 0 ? CHECKER_A : CHECKER_B;
 	}
 
-	private static int color(int[] line, int index, boolean transparent, int x, int y) {
+	/** Written in place of the checker by the alpha renders: fully transparent. */
+	public static final int CLEAR = 0x00000000;
+
+	private static int color(int[] line, int index, boolean transparent, int x, int y, boolean alpha) {
 		if (index == 0 && transparent) {
-			return checker(x, y);
+			return alpha ? CLEAR : checker(x, y);
 		}
-		return index < line.length ? line[index] : 0;
+		int rgb = index < line.length ? line[index] : 0;
+		return alpha ? 0xff000000 | rgb : rgb;
 	}
 
 	/** Renders every whole tile in the buffer, perRow tiles per row, at 1:1 scale. */
 	public static BufferedImage renderTiles(byte[] tiles, int[] line, int perRow, boolean transparent) {
+		return renderTiles(tiles, line, perRow, transparent, false);
+	}
+
+	/**
+	 * With alpha, the image is ARGB and what the preview draws as a checker (index 0 when transparent)
+	 * is written fully transparent instead.
+	 */
+	public static BufferedImage renderTiles(byte[] tiles, int[] line, int perRow, boolean transparent,
+			boolean alpha) {
 		int count = Math.max(tiles.length / TILE_BYTES, 1);
 		perRow = Math.max(1, Math.min(perRow, count));
 		int rows = (count + perRow - 1) / perRow;
-		BufferedImage img = new BufferedImage(perRow * TILE_SIZE, rows * TILE_SIZE, BufferedImage.TYPE_INT_RGB);
+		BufferedImage img = new BufferedImage(perRow * TILE_SIZE, rows * TILE_SIZE,
+			alpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
 		for (int t = 0; t < count; t++) {
 			int ox = (t % perRow) * TILE_SIZE;
 			int oy = (t / perRow) * TILE_SIZE;
 			for (int y = 0; y < TILE_SIZE; y++) {
 				for (int x = 0; x < TILE_SIZE; x++) {
 					int idx = (t + 1) * TILE_BYTES <= tiles.length ? pixel(tiles, t * TILE_BYTES, x, y) : 0;
-					img.setRGB(ox + x, oy + y, color(line, idx, transparent, ox + x, oy + y));
+					img.setRGB(ox + x, oy + y, color(line, idx, transparent, ox + x, oy + y, alpha));
 				}
 			}
 		}
@@ -149,11 +163,21 @@ public final class GenesisGfx {
 	 */
 	public static BufferedImage renderTilemap(int[] entries, int width, byte[] tiles, int baseTile, int[][] lines,
 			boolean transparent, PriorityFilter filter) {
+		return renderTilemap(entries, width, tiles, baseTile, lines, transparent, filter, false);
+	}
+
+	/**
+	 * With alpha, the image is ARGB and what the preview draws as a checker (index 0 when transparent,
+	 * cells hidden by the priority filter) is written fully transparent instead.
+	 */
+	public static BufferedImage renderTilemap(int[] entries, int width, byte[] tiles, int baseTile, int[][] lines,
+			boolean transparent, PriorityFilter filter, boolean alpha) {
 		width = Math.max(1, width);
 		int height = Math.max(1, (entries.length + width - 1) / width);
 		int tileCount = tiles == null ? 0 : tiles.length / TILE_BYTES;
 		int[] grey = greyLine();
-		BufferedImage img = new BufferedImage(width * TILE_SIZE, height * TILE_SIZE, BufferedImage.TYPE_INT_RGB);
+		BufferedImage img = new BufferedImage(width * TILE_SIZE, height * TILE_SIZE,
+			alpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
 		for (int cell = 0; cell < width * height; cell++) {
 			int ox = (cell % width) * TILE_SIZE;
 			int oy = (cell / width) * TILE_SIZE;
@@ -169,15 +193,15 @@ public final class GenesisGfx {
 					int py = oy + y;
 					int rgb;
 					if (!shown) {
-						rgb = checker(px, py);
+						rgb = alpha ? CLEAR : checker(px, py);
 					}
 					else if (!have) {
-						rgb = ((x ^ y) & 1) == 0 ? MISSING_TILE : 0;
+						rgb = (((x ^ y) & 1) == 0 ? MISSING_TILE : 0) | (alpha ? 0xff000000 : 0);
 					}
 					else {
 						int sx = hflip(e) ? 7 - x : x;
 						int sy = vflip(e) ? 7 - y : y;
-						rgb = color(line, pixel(tiles, t * TILE_BYTES, sx, sy), transparent, px, py);
+						rgb = color(line, pixel(tiles, t * TILE_BYTES, sx, sy), transparent, px, py, alpha);
 					}
 					img.setRGB(px, py, rgb);
 				}

@@ -104,7 +104,9 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 			say("Save as PNG: nothing shown");
 			return;
 		}
-		GhidraFileChooser chooser = new GhidraFileChooser(panel);
+		// Centered on the tool's window: on the docked preview at a screen edge it would open part off-screen.
+		java.awt.Component owner = plugin.getTool().getToolFrame();
+		GhidraFileChooser chooser = new GhidraFileChooser(owner);
 		chooser.setTitle("Save as PNG");
 		chooser.setApproveButtonText("Save");
 		chooser.setFileFilter(new ExtensionFileFilter("png", "PNG images"));
@@ -119,7 +121,7 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 		if (!f.getName().toLowerCase().endsWith(".png")) {
 			f = new File(f.getPath() + ".png");
 		}
-		if (f.exists() && OptionDialog.showYesNoDialog(panel, "Save as PNG",
+		if (f.exists() && OptionDialog.showYesNoDialog(owner, "Save as PNG",
 			"Replace " + f.getName() + "?") != OptionDialog.YES_OPTION) {
 			return;
 		}
@@ -127,7 +129,7 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 			panel.savePng(f);
 		}
 		catch (IOException e) {
-			Msg.showError(this, panel, "Save as PNG", "Could not write " + f, e);
+			Msg.showError(this, owner, "Save as PNG", "Could not write " + f, e);
 			return;
 		}
 		if (f.getParentFile() != null) {

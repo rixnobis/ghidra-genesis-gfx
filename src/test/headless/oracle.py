@@ -30,9 +30,30 @@ def main(rom_path, outdir):
 
     failures = 0
 
+    def checker(X, Y):
+        return (192, 192, 192) if ((X >> 2) ^ (Y >> 2)) & 1 == 0 else (128, 128, 128)
+
+    def flatten(img):
+        # A saved PNG carries transparency where the export draws a checker: put the checker back.
+        # Partial alpha is not a value either writer produces.
+        out = Image.new("RGB", img.size)
+        partial = 0
+        for i, (r, g, b, a) in enumerate(img.convert("RGBA").get_flattened_data()):
+            X, Y = i % img.size[0], i // img.size[0]
+            partial += a not in (0, 255)
+            out.putpixel((X, Y), checker(X, Y) if a == 0 else (r, g, b))
+        return out, partial
+
     def compare(name, expect):
         nonlocal failures
-        got = Image.open(f"{outdir}/{name}").convert("RGB")
+        got = Image.open(f"{outdir}/{name}")
+        if name.startswith("saved_"):
+            got, partial = flatten(got)
+            if partial:
+                print(f"FAIL {name}: {partial} pixels with partial alpha")
+                failures += 1
+        else:
+            got = got.convert("RGB")
         if got.size != expect.size:
             print(f"FAIL {name}: size {got.size} != {expect.size}")
             failures += 1
@@ -65,9 +86,6 @@ def main(rom_path, outdir):
                     p = lines[pal][tile_px(tile, 7 - x if h else x, 7 - y if v else y)]
                 img.putpixel((X, Y), p)
     compare("tilemap.png", img)
-
-    def checker(X, Y):
-        return (192, 192, 192) if ((X >> 2) ^ (Y >> 2)) & 1 == 0 else (128, 128, 128)
 
     img = Image.new("RGB", (R.MAP_W * 8, R.MAP_H * 8))
     for c, e in enumerate(entries):

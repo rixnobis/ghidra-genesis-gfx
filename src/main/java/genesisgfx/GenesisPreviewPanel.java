@@ -272,11 +272,13 @@ public class GenesisPreviewPanel extends JPanel {
 	}
 
 	/**
-	 * Writes the shown image as a PNG at 1:1 scale: the palette lines, width, flips, priority filter and
-	 * transparency as displayed; zoom and grid are not part of it. False when nothing is shown.
+	 * Writes the shown image as a PNG at 1:1 scale: the palette lines, width, flips and priority filter as
+	 * displayed; zoom and grid are not part of it. What the preview draws as a checker (index 0 when
+	 * transparent, cells hidden by the priority filter) is transparent in the file. False when nothing is
+	 * shown.
 	 */
 	public boolean savePng(File f) throws IOException {
-		BufferedImage img = canvas.image;
+		BufferedImage img = canvas.image == null ? null : render(true);
 		if (img == null) {
 			return false;
 		}
@@ -764,36 +766,46 @@ public class GenesisPreviewPanel extends JPanel {
 			return;
 		}
 		boolean tiles = MODE_TILES.equals(mode.getSelectedItem());
-		BufferedImage img = null;
+		BufferedImage img = render(false);
 		renderedEntries = null;
-		if (tiles) {
-			Item t = (Item) tileSet.getSelectedItem();
-			if (t != null) {
-				int[] line = lineOf(tileLine);
-				renderedPerRow = (Integer) perRow.getValue();
-				img = GenesisGfx.renderTiles(t.bytes, line == null ? GenesisGfx.greyLine() : line, renderedPerRow,
-					transparent.isSelected());
-				renderedPerRow = img.getWidth() / GenesisGfx.TILE_SIZE;
-			}
+		if (img != null && tiles) {
+			renderedPerRow = img.getWidth() / GenesisGfx.TILE_SIZE;
 		}
-		else {
-			Item m = (Item) tilemap.getSelectedItem();
-			if (m != null) {
-				Item v = (Item) vram.getSelectedItem();
-				int[][] lines = new int[4][];
-				for (int i = 0; i < 4; i++) {
-					lines[i] = lineOf(cram[i]);
-				}
-				renderedEntries = GenesisGfx.decodeWords(m.bytes);
-				renderedWidthCells = (Integer) mapWidth.getValue();
-				img = GenesisGfx.renderTilemap(renderedEntries, renderedWidthCells, v == null ? null : v.bytes,
-					(Integer) baseTile.getValue(), lines, transparent.isSelected(),
-					(PriorityFilter) priority.getSelectedItem());
-			}
+		else if (img != null) {
+			renderedEntries = GenesisGfx.decodeWords(((Item) tilemap.getSelectedItem()).bytes);
+			renderedWidthCells = (Integer) mapWidth.getValue();
 		}
 		canvas.set(img, (Integer) zoom.getValue(), grid.isSelected());
 		status.setText(img == null ? "Define tiles, palettes or a tilemap from the listing's right-click menu."
 			: note == null ? " " : note);
+	}
+
+	/**
+	 * The shown tiles or tilemap at 1:1 from the current controls, or null. With alpha it is ARGB and what
+	 * the preview draws as a checker is fully transparent.
+	 */
+	private BufferedImage render(boolean alpha) {
+		if (MODE_TILES.equals(mode.getSelectedItem())) {
+			Item t = (Item) tileSet.getSelectedItem();
+			if (t == null) {
+				return null;
+			}
+			int[] line = lineOf(tileLine);
+			return GenesisGfx.renderTiles(t.bytes, line == null ? GenesisGfx.greyLine() : line,
+				(Integer) perRow.getValue(), transparent.isSelected(), alpha);
+		}
+		Item m = (Item) tilemap.getSelectedItem();
+		if (m == null) {
+			return null;
+		}
+		Item v = (Item) vram.getSelectedItem();
+		int[][] lines = new int[4][];
+		for (int i = 0; i < 4; i++) {
+			lines[i] = lineOf(cram[i]);
+		}
+		return GenesisGfx.renderTilemap(GenesisGfx.decodeWords(m.bytes), (Integer) mapWidth.getValue(),
+			v == null ? null : v.bytes, (Integer) baseTile.getValue(), lines, transparent.isSelected(),
+			(PriorityFilter) priority.getSelectedItem(), alpha);
 	}
 
 	/** The rendered image at 1:1 scale, or null. */
