@@ -92,34 +92,16 @@ public class GenesisGfxExport extends GhidraScript {
 		GenesisGfxCatalog.Item mapTiles = null;
 		GenesisGfxCatalog.Item mapPalette = null;
 		if (map != null) {
-			if (tilesArg != null) {
-				mapTiles = byAddress(c.tileSets, tilesArg);
-				if (mapTiles == null) {
-					printerr("tiles=" + tilesArg + ": no tile set defined there");
-				}
-			}
-			else if (map.tilesRef != null) {
-				mapTiles = c.storedTiles(map);
-				println(mapTiles != null ? "tile set from setting: " + map.tilesRef
-					: "stored tile set " + map.tilesRef + " is not defined; using the first tile set");
-			}
+			mapTiles = resolveRef("tiles", tilesArg, c.tileSets, "tile set", map.tilesRef, c.storedTiles(map),
+				"tile set");
 			if (base < 0) {
 				base = map.baseTile;
 				if (base > 0) {
 					println("first tile index from setting: " + base);
 				}
 			}
-			if (paletteArg != null) {
-				mapPalette = byAddress(c.palettes, paletteArg);
-				if (mapPalette == null) {
-					printerr("palette=" + paletteArg + ": no palette defined there");
-				}
-			}
-			else if (map.paletteRef != null) {
-				mapPalette = c.storedPalette(map);
-				println(mapPalette != null ? "palette from setting: " + map.paletteRef
-					: "stored palette " + map.paletteRef + " is not defined; using the first palette lines");
-			}
+			mapPalette = resolveRef("palette", paletteArg, c.palettes, "palette", map.paletteRef,
+				c.storedPalette(map), "palette lines");
 		}
 		base = Math.max(base, 0);
 		println("using first tile index " + base);
@@ -198,6 +180,26 @@ public class GenesisGfxExport extends GhidraScript {
 			}
 			snapshot(panel, new File(out, "panel_tilemap.png"));
 		}
+	}
+
+	/**
+	 * The tile set or palette a tilemap is drawn with: the item at the explicit argument, else the one at the
+	 * tilemap's stored reference; null leaves the choice to the panel (the first one defined).
+	 */
+	private GenesisGfxCatalog.Item resolveRef(String argName, Address arg, java.util.List<GenesisGfxCatalog.Item> items,
+			String what, Address stored, GenesisGfxCatalog.Item atStored, String fallback) {
+		if (arg != null) {
+			GenesisGfxCatalog.Item i = byAddress(items, arg);
+			if (i == null) {
+				printerr(argName + "=" + arg + ": no " + what + " defined there");
+			}
+			return i;
+		}
+		if (stored != null) {
+			println(atStored != null ? what + " from setting: " + stored
+				: "stored " + what + " " + stored + " is not defined; using the first " + fallback);
+		}
+		return atStored;
 	}
 
 	private static GenesisGfxCatalog.Item byAddress(java.util.List<GenesisGfxCatalog.Item> items, Address a) {

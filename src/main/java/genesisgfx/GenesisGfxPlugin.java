@@ -7,6 +7,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import javax.swing.KeyStroke;
 
@@ -51,38 +52,31 @@ public class GenesisGfxPlugin extends ProgramPlugin {
 	protected void init() {
 		provider = new GenesisPreviewProvider(this);
 		for (GenesisDefiner.Kind kind : GenesisDefiner.Kind.values()) {
-			ListingContextAction a = new ListingContextAction("Define Genesis " + kind.label, getName()) {
-				@Override
-				protected void actionPerformed(ListingActionContext ctx) {
-					define(ctx, kind);
-				}
-
-				@Override
-				protected boolean isEnabledForContext(ListingActionContext ctx) {
-					return ctx.getProgram() != null && ctx.getAddress() != null;
-				}
-			};
-			a.setPopupMenuData(new MenuData(new String[] { MENU, "Define " + kind.label }, null, MENU,
-				MenuData.NO_MNEMONIC, "1" + kind.ordinal()));
-			tool.addAction(a);
+			addDefineAction("Define Genesis " + kind.label, "Define " + kind.label, "1" + kind.ordinal(),
+				ctx -> define(ctx, kind));
 		}
 		for (GenesisDefiner.Kind kind : GenesisDefiner.Kind.values()) {
-			ListingContextAction a = new ListingContextAction("Define Compressed Genesis " + kind.label, getName()) {
-				@Override
-				protected void actionPerformed(ListingActionContext ctx) {
-					defineCompressed(ctx, kind);
-				}
-
-				@Override
-				protected boolean isEnabledForContext(ListingActionContext ctx) {
-					return ctx.getProgram() != null && ctx.getAddress() != null;
-				}
-			};
-			a.setPopupMenuData(new MenuData(new String[] { MENU, "Define compressed " + kind.label + "..." },
-				null, MENU, MenuData.NO_MNEMONIC, "2" + kind.ordinal()));
-			tool.addAction(a);
+			addDefineAction("Define Compressed Genesis " + kind.label, "Define compressed " + kind.label + "...",
+				"2" + kind.ordinal(), ctx -> defineCompressed(ctx, kind));
 		}
 		addRepeatActions();
+	}
+
+	/** A Genesis popup entry, enabled wherever the Listing has a cursor. */
+	private void addDefineAction(String name, String menuItem, String order, Consumer<ListingActionContext> handler) {
+		ListingContextAction a = new ListingContextAction(name, getName()) {
+			@Override
+			protected void actionPerformed(ListingActionContext ctx) {
+				handler.accept(ctx);
+			}
+
+			@Override
+			protected boolean isEnabledForContext(ListingActionContext ctx) {
+				return ctx.getProgram() != null && ctx.getAddress() != null;
+			}
+		};
+		a.setPopupMenuData(new MenuData(new String[] { MENU, menuItem }, null, MENU, MenuData.NO_MNEMONIC, order));
+		tool.addAction(a);
 	}
 
 	/**

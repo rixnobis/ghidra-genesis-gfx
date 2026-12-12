@@ -47,27 +47,7 @@ public class GenesisPreviewProvider extends ComponentProviderAdapter implements 
 		setDefaultWindowPosition(docking.WindowPosition.RIGHT);
 		panel.setNavigator(plugin::navigate);
 		panel.setSaver(this::savePng);
-		panel.setTilemapSink(new GenesisPreviewPanel.TilemapSink() {
-			@Override
-			public void width(Address tilemap, int cells) {
-				GenesisGfxCatalog.storeWidth(program, tilemap, cells);
-			}
-
-			@Override
-			public void baseTile(Address tilemap, int index) {
-				GenesisGfxCatalog.storeBase(program, tilemap, index);
-			}
-
-			@Override
-			public void tiles(Address tilemap, Address tileSet) {
-				GenesisGfxCatalog.storeTiles(program, tilemap, tileSet);
-			}
-
-			@Override
-			public void palette(Address tilemap, Address palette) {
-				GenesisGfxCatalog.storePalette(program, tilemap, palette);
-			}
-		});
+		panel.setTilemapSink(GenesisGfxCatalog.sinkFor(() -> program));
 		addToTool();
 		addLocalActions();
 	}
