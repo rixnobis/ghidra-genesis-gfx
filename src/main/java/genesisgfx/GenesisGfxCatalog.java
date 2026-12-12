@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import ghidra.program.model.address.Address;
 import ghidra.program.model.data.Array;
@@ -223,6 +224,31 @@ public class GenesisGfxCatalog {
 	/** Writes (null clears) the palette address on the tilemap defined at the address. */
 	public static boolean storePalette(Program program, Address a, Address palette) {
 		return storeRef(program, a, GenesisTilemapRefSetting.PALETTE, palette, "Set tilemap palette");
+	}
+
+	/** A preview sink that stores each change with the tilemap, in the program {@code program} returns at the time. */
+	public static GenesisPreviewPanel.TilemapSink sinkFor(Supplier<Program> program) {
+		return new GenesisPreviewPanel.TilemapSink() {
+			@Override
+			public void width(Address tilemap, int cells) {
+				storeWidth(program.get(), tilemap, cells);
+			}
+
+			@Override
+			public void baseTile(Address tilemap, int index) {
+				storeBase(program.get(), tilemap, index);
+			}
+
+			@Override
+			public void tiles(Address tilemap, Address tileSet) {
+				storeTiles(program.get(), tilemap, tileSet);
+			}
+
+			@Override
+			public void palette(Address tilemap, Address palette) {
+				storePalette(program.get(), tilemap, palette);
+			}
+		};
 	}
 
 	private static boolean storeRef(Program program, Address a, GenesisTilemapRefSetting def, Address ref,

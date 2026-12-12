@@ -43,27 +43,7 @@ public class GenesisWidthTest extends GhidraScript {
 
 	private GenesisPreviewPanel wired() {
 		GenesisPreviewPanel p = new GenesisPreviewPanel();
-		p.setTilemapSink(new GenesisPreviewPanel.TilemapSink() {
-			@Override
-			public void width(Address t, int cells) {
-				GenesisGfxCatalog.storeWidth(currentProgram, t, cells);
-			}
-
-			@Override
-			public void baseTile(Address t, int index) {
-				GenesisGfxCatalog.storeBase(currentProgram, t, index);
-			}
-
-			@Override
-			public void tiles(Address t, Address tileSet) {
-				GenesisGfxCatalog.storeTiles(currentProgram, t, tileSet);
-			}
-
-			@Override
-			public void palette(Address t, Address palette) {
-				GenesisGfxCatalog.storePalette(currentProgram, t, palette);
-			}
-		});
+		p.setTilemapSink(GenesisGfxCatalog.sinkFor(() -> currentProgram));
 		return p;
 	}
 
