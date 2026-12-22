@@ -13,7 +13,8 @@ cd "$(dirname "$0")/../../.."
 W=${1:-${TMPDIR:-/tmp}/ghidra-genesis-gfx-test}
 rm -rf "$W" && mkdir -p "$W/proj" "$W/config" "$W/cache"
 ./gradlew --no-daemon -q buildExtension
-cp -al "$GHIDRA_INSTALL_DIR" "$W/ghidra" 2>/dev/null || cp -r "$GHIDRA_INSTALL_DIR" "$W/ghidra"
+cp -al "$GHIDRA_INSTALL_DIR" "$W/ghidra" 2>/dev/null ||
+	{ rm -rf "$W/ghidra"; cp -r "$GHIDRA_INSTALL_DIR" "$W/ghidra"; } # hard links do not cross file systems
 unzip -q "$(ls -t dist/*ghidra-genesis-gfx.zip | head -1)" -d "$W/ghidra/Ghidra/Extensions"
 python3 src/test/headless/make_rom.py "$W/rom.bin"
 export XDG_CONFIG_HOME="$W/config" XDG_CACHE_HOME="$W/cache"
@@ -121,6 +122,11 @@ echo "explicit base=0 beats the stored base 2"
 # Negative control: everything cleared, same export without arguments.
 wt s3 rom.bin clear 0x1000 > "$W/s3.out"; tee -a "$NEG" < "$W/s3.out"
 export_args e5 "$W/out_cleared"
+# The same export again must give the same panel images, size included.
+export_args e5a "$W/out_cleared_again"
+for f in panel_tiles.png panel_tilemap.png; do
+	same "$W/out_cleared_again/$f" "$W/out_cleared/$f"
+done
 grep -E 'using|from setting|not defined' "$W/e5.log" | sed 's/.*> //; s/ (GhidraScript).*//' | tee -a "$NEG"
 for f in tilemap.png tilemap_high_transparent.png panel_tilemap.png; do
 	differ "$W/out_cleared/$f" "$W/ref_b2/$f"

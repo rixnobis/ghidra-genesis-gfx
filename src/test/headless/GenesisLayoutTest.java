@@ -44,6 +44,21 @@ public class GenesisLayoutTest extends GhidraScript {
 
 	@Override
 	protected void run() throws Exception {
+		Exception[] failed = new Exception[1];
+		SwingUtilities.invokeAndWait(() -> {
+			try {
+				checkLayouts();
+			}
+			catch (Exception e) {
+				failed[0] = e;
+			}
+		});
+		if (failed[0] != null) {
+			throw failed[0];
+		}
+	}
+
+	private void checkLayouts() throws Exception {
 		String[] args = getScriptArgs();
 		File dir = args.length > 0 ? new File(args[0]) : null;
 		for (String mode : new String[] { GenesisPreviewPanel.MODE_TILEMAP, GenesisPreviewPanel.MODE_TILES }) {

@@ -18,6 +18,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 
 import javax.imageio.ImageIO;
+import javax.swing.SwingUtilities;
 
 import genesisgfx.GenesisCodecSetting;
 import genesisgfx.GenesisCodecs;
@@ -30,6 +31,8 @@ import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Data;
 
 public class GenesisGfxExport extends GhidraScript {
+	private record PanelArgs(File out, int zoom, int width, Address tiles, Address palette, int base) {}
+
 	@Override
 	protected void run() throws Exception {
 		String[] args = getScriptArgs();
@@ -161,24 +164,42 @@ public class GenesisGfxExport extends GhidraScript {
 				lines, true, GenesisGfx.PriorityFilter.HIGH), new File(out, "tilemap_high_transparent.png"));
 		}
 
+		// Swing only drops cached sizes on its own thread, so the panel is built, laid out and painted there.
+		// On the script's thread the images came out in one of two sizes, depending on timing.
+		PanelArgs panelArgs = new PanelArgs(out, zoom, width, tilesArg, paletteArg, base);
+		Exception[] failed = new Exception[1];
+		SwingUtilities.invokeAndWait(() -> {
+			try {
+				exportPanel(c, panelArgs);
+			}
+			catch (Exception e) {
+				failed[0] = e;
+			}
+		});
+		if (failed[0] != null) {
+			throw failed[0];
+		}
+	}
+
+	private void exportPanel(GenesisGfxCatalog c, PanelArgs a) throws Exception {
 		GenesisPreviewPanel panel = new GenesisPreviewPanel();
 		panel.setCatalog(c);
-		panel.setZoom(zoom);
+		panel.setZoom(a.zoom);
 		panel.setGrid(true);
-		snapshot(panel, new File(out, "panel_tiles.png"));
+		snapshot(panel, new File(a.out, "panel_tiles.png"));
 		if (!c.tilemaps.isEmpty()) {
 			panel.setMode(GenesisPreviewPanel.MODE_TILEMAP);
-			panel.setMapWidth(width);
-			if (tilesArg != null) {
-				panel.selectTiles(tilesArg);
+			panel.setMapWidth(a.width);
+			if (a.tiles != null) {
+				panel.selectTiles(a.tiles);
 			}
-			if (paletteArg != null) {
-				panel.selectPalette(paletteArg);
+			if (a.palette != null) {
+				panel.selectPalette(a.palette);
 			}
-			if (base > 0) {
-				panel.setBaseTile(base);
+			if (a.base > 0) {
+				panel.setBaseTile(a.base);
 			}
-			snapshot(panel, new File(out, "panel_tilemap.png"));
+			snapshot(panel, new File(a.out, "panel_tilemap.png"));
 		}
 	}
 
